@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Missão Membrana 2.0</title>
+
+<style>
+body {
+    margin:0;
+    font-family: Arial;
+    background: radial-gradient(circle, #0f2027, #203a43);
+    color:white;
+    text-align:center;
+}
+
+.container {
+    padding:20px;
+}
+
+.cell {
+    width:120px;
+    height:120px;
+    margin:20px auto;
+    border-radius:50%;
+    background: rgba(0,255,255,0.3);
+    box-shadow:0 0 20px cyan;
+    transition: all 0.8s ease;
+}
+
+.pulse {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+}
+
+button {
+    width:90%;
+    padding:15px;
+    margin:10px;
+    border:none;
+    border-radius:10px;
+    background:#00e5ff;
+    font-weight:bold;
+}
+
+.hidden { display:none; }
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>🧬 Missão Membrana 2.0</h1>
+
+<!-- TELA INICIAL -->
+<div id="startScreen">
+
+<p>🔬 Laboratório Central detectou um problema...</p>
+<p>Células estão inchando e murchando!</p>
+<p>Você é o biomédico investigador.</p>
+
+<button onclick="startGame()">🚀 Iniciar Missão</button>
+
+</div>
+
+<!-- JOGO -->
+<div id="game" class="hidden">
+
+<div class="cell pulse" id="cell"></div>
+
+<div id="waterEffect"></div>
+
+<p id="phase"></p>
+<p id="scenario"></p>
+
+<div id="options"></div>
+
+<p id="feedback"></p>
+
+<button id="nextBtn" class="hidden" onclick="nextPhase()">Próxima</button>
+
+<p>🧠 Pontos: <span id="score">0</span></p>
+
+</div>
+
+</div>
+
+<!-- Sons -->
+<audio id="correctSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_correct.mp3"></audio>
+<audio id="wrongSound" src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_error.mp3"></audio>
+<audio id="ambientSound" src="https://cdn.pixabay.com/download/audio/2022/02/23/lab_ambient.mp3" loop></audio>
+
+<script>
+
+let phaseIndex = 0;
+let score = 0;
+
+const phases = [
+
+{
+phase:"Célula Inchando",
+scenario:"Meio com poucos solutos fora.",
+options:["Hipotônico","Hipertônico","Isotônico"],
+answer:0,
+effect:"in"
+},
+
+{
+phase:"Célula Murchando",
+scenario:"Meio externo com muitos solutos.",
+options:["Saiu água","Entrou água","Equilíbrio"],
+answer:0,
+effect:"out"
+},
+
+{
+phase:"Equilíbrio",
+scenario:"Mesma concentração dentro e fora.",
+options:["Hipotônico","Isotônico","Hipertônico"],
+answer:1,
+effect:"none"
+},
+
+{
+phase:"Difusão Facilitada",
+scenario:"Moléculas grandes atravessam com ajuda de proteínas.",
+options:["Difusão simples","Difusão facilitada","Transporte ativo"],
+answer:1,
+effect:"none"
+},
+
+{
+phase:"Transporte Ativo",
+scenario:"Movimento contra o gradiente com gasto de energia.",
+options:["Osmose","Transporte passivo","Transporte ativo"],
+answer:2,
+effect:"none"
+},
+
+{
+phase:"Bomba de Sódio e Potássio",
+scenario:"3 Na⁺ saem e 2 K⁺ entram.",
+options:["Difusão","Bomba Na/K","Osmose"],
+answer:1,
+effect:"none"
+}
+
+];
+
+function startGame(){
+document.getElementById("startScreen").classList.add("hidden");
+document.getElementById("game").classList.remove("hidden");
+
+// IMPORTANTE: liberar áudio no celular
+document.getElementById("ambientSound").play();
+
+loadPhase();
+}
+
+function loadPhase(){
+
+let p = phases[phaseIndex];
+
+document.getElementById("phase").innerText = "🔬 " + p.phase;
+document.getElementById("scenario").innerText = p.scenario;
+document.getElementById("feedback").innerText="";
+document.getElementById("nextBtn").classList.add("hidden");
+
+let optionsDiv = document.getElementById("options");
+optionsDiv.innerHTML="";
+
+p.options.forEach((opt,i)=>{
+let btn = document.createElement("button");
+btn.innerText = opt;
+btn.onclick = ()=>checkAnswer(i);
+optionsDiv.appendChild(btn);
+});
+
+animateCell(p.effect);
+}
+
+function animateCell(effect){
+
+let cell = document.getElementById("cell");
+let water = document.getElementById("waterEffect");
+
+water.innerHTML="";
+
+if(effect==="in"){
+cell.style.transform="scale(1.3)";
+water.innerHTML="💧💧💧";
+}
+else if(effect==="out"){
+cell.style.transform="scale(0.7)";
+water.innerHTML="💧";
+}
+else{
+cell.style.transform="scale(1)";
+}
+}
+
+function checkAnswer(i){
+
+let p = phases[phaseIndex];
+
+if(i===p.answer){
+document.getElementById("feedback").innerText="✅ Correto!";
+document.getElementById("correctSound").play();
+score+=10;
+}else{
+document.getElementById("feedback").innerText="❌ Errado!";
+document.getElementById("wrongSound").play();
+}
+
+document.getElementById("score").innerText=score;
+document.getElementById("nextBtn").classList.remove("hidden");
+}
+
+function nextPhase(){
+phaseIndex++;
+
+if(phaseIndex<phases.length){
+loadPhase();
+}else{
+endGame();
+}
+}
+
+function endGame(){
+document.getElementById("game").innerHTML=`
+<h2>🏆 Missão Concluída</h2>
+<p>Você restaurou o equilíbrio celular!</p>
+<p>Pontos: ${score}</p>
+<p>🎓 Relatório: Transporte de Membrana dominado</p>
+`;
+}
+
+</script>
+
+</body>
+</html>
